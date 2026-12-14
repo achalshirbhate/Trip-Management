@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Search, Plane, Train, Bus, Clock, Users, ArrowRight, Loader2 } from 'lucide-react'
-import { transportationAPI } from '../../api/index'
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Search, Plane, Train, Bus, Clock, Users, ArrowRight, Loader2, X, Briefcase } from 'lucide-react'
+import { transportationAPI, bookingsAPI, tripsAPI } from '../../api/index'
 import { useAuth } from '../../context/AuthContext'
 import { toast } from 'react-toastify'
 
@@ -9,17 +9,21 @@ const TYPE_ICON = { flight: Plane, train: Train, bus: Bus }
 const TYPE_COLOR = { flight: 'bg-sky-100 text-sky-700', train: 'bg-green-100 text-green-700', bus: 'bg-orange-100 text-orange-700' }
 
 function duration(dep, arr) {
-  const diff = (new Date(arr) - new Date(dep)) / 60000
+  const diff = Math.max(0, Math.round((new Date(arr) - new Date(dep)) / 60000))
   const h = Math.floor(diff / 60), m = diff % 60
   return `${h}h ${m}m`
 }
 
 export default function TransportationPage() {
   const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
+  const [searchParams] = useSearchParams()
+  const { isAuthenticated, user } = useAuth()
+
+  const initialTripId = searchParams.get('tripId') || ''
+  const initialDest = searchParams.get('destination') || ''
 
   const [origin, setOrigin] = useState('')
-  const [dest, setDest] = useState('')
+  const [dest, setDest] = useState(initialDest)
   const [date, setDate] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [minPrice, setMinPrice] = useState('')
@@ -32,23 +36,35 @@ export default function TransportationPage() {
   const [error, setError] = useState(null)
   const [travelers, setTravelers] = useState(1)
 
-  async function handleSearch(e) {
-    e.preventDefault()
+  // Booking modal state
+  const [selectedTransport, setSelectedTransport] = useState(null)
+  const [modalTravelers, setModalTravelers] = useState(1)
+  const [selectedTripId, setSelectedTripId] = useState(initialTripId)
+  const [travelerName, setTravelerName] = useState('')
+  const [travelerEmail, setTravelerEmail] = useState('')
+  const [travelerPhone, setTravelerPhone] = useState('')
+  const [specialRequests, setSpecialRequests] = useState('')
+  const [trips, setTrips] = useState([])
+  const [bookingLoading, setBookingLoading] = useState(false)
+  const [bookingError, setBookingError] = useState(null)
+
+  const runSearch = useCallback(async (overrideParams = null) => {
     setLoading(true)
     setError(null)
     try {
-      const params = {}
-      if (origin) params.origin = origin
-      if (dest) params.destination = dest
-      if (date) params.departureDate = date
-      if (typeFilter && typeFilter !== 'all') params.type = typeFilter
-      if (minPrice) params.minPrice = minPrice
-      if (maxPrice) params.maxPrice = maxPrice
-      if (sortBy) params.sortBy = sortBy
-      if (sortOrder) params.sortOrder = sortOrder
+      const params = overrideParams || {}
+      if (!overrideParams) {
+        if (origin) params.origin = origin
+        if (dest) params.destination = dest
+        if (date) params.departureDate = date
+        if (typeFilter && typeFilter !== 'all') params.type = typeFilter
+        if (minPrice) params.minPrice = minPrice
+        if (maxPrice) params.maxPrice = maxPrice
+        if (sortBy) params.sortBy = sortBy
+        if (sortOrder) params.sortOrder = sortOrder
+      }
 
       const res = await transportationAPI.search(params)
-      // Handle both array response and { data: [...] } shaped response
       const data = Array.isArray(res.data) ? res.data : (res.data.data ?? [])
       setResults(data)
     } catch (err) {
@@ -57,13 +73,88 @@ export default function TransportationPage() {
     } finally {
       setLoading(false)
     }
+  }, [origin, dest, date, typeFilter, minPrice, maxPrice, sortBy, sortOrder])
+
+  useEffect(() => {
+    if (initialDest) {
+      runSearch({ destination: initialDest, sortBy: 'departureTime', sortOrder: 'asc' })
+    }
+  }, [initialDest]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setTrips([])
+      return
+    }
+    tripsAPI
+      .getAll({ limit: 50 })
+      .then((res) => {
+        const list = res.data?.data ?? []
+        setTrips(Array.isArray(list) ? list.filter((t) => t.status !== 'cancelled') : [])
+      })
+      .catch(() => setTrips([]))
+  }, [isAuthenticated])
+
+  function handleSearch(e) {
+    e.preventDefault()
+    runSearch()
   }
 
-  function handleBook(transport) {
-    if (!isAuthenticated) { toast.info('Please login to book transportation'); navigate('/login'); return }
-    const booking = { type: 'transportation', item: transport, travelers, totalPrice: transport.pricePerPerson * travelers }
-    sessionStorage.setItem('pendingBooking', JSON.stringify(booking))
-    navigate('/bookings/summary')
+  function openBookingModal(transport) {
+    if (!isAuthenticated) {
+      toast.info('Please login to book transportation')
+      navigate('/login')
+      return
+    }
+    setSelectedTransport(transport)
+    setModalTravelers(travelers >= 1 ? travelers : 1)
+    setSelectedTripId(initialTripId)
+    setTravelerName(user?.fullName || '')
+    setTravelerEmail(user?.email || '')
+    setTravelerPhone(user?.phone || '')
+    setSpecialRequests('')
+    setBookingError(null)
+  }
+
+  async function submitBooking(e) {
+    e.preventDefault()
+    setBookingError(null)
+
+    const travelersNum = Number(modalTravelers)
+    if (!Number.isInteger(travelersNum) || travelersNum < 1) {
+      setBookingError('Travelers must be a positive integer.')
+      return
+    }
+
+    setBookingLoading(true)
+    try {
+      const payload = {
+        bookingType: 'transportation',
+        transportationId: selectedTransport._id,
+        travelers: travelersNum,
+        ...(selectedTripId ? { tripId: selectedTripId } : {}),
+        travelerDetails: {
+          fullName: travelerName.trim(),
+          email: travelerEmail.trim(),
+          phone: travelerPhone.trim(),
+          specialRequests: specialRequests.trim(),
+        },
+      }
+      const res = await bookingsAPI.create(payload)
+      const created = res.data?.data ?? res.data
+      sessionStorage.setItem('pendingBookingId', created._id)
+      toast.success('Transportation booking created! Proceed to payment.')
+      setSelectedTransport(null)
+      navigate(`/bookings/summary?bookingId=${created._id}`, {
+        state: { bookingId: created._id },
+      })
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to create booking. Please try again.'
+      setBookingError(msg)
+      toast.error(msg)
+    } finally {
+      setBookingLoading(false)
+    }
   }
 
   return (
@@ -88,7 +179,7 @@ export default function TransportationPage() {
                   value={origin}
                   onChange={e => setOrigin(e.target.value)}
                   placeholder="City or airport"
-                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
               <div>
@@ -97,7 +188,7 @@ export default function TransportationPage() {
                   value={dest}
                   onChange={e => setDest(e.target.value)}
                   placeholder="City or airport"
-                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
               <div>
@@ -106,7 +197,7 @@ export default function TransportationPage() {
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
               <div className="flex items-end">
@@ -142,7 +233,7 @@ export default function TransportationPage() {
                   value={minPrice}
                   onChange={e => setMinPrice(e.target.value)}
                   placeholder="0"
-                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
               <div>
@@ -153,7 +244,7 @@ export default function TransportationPage() {
                   value={maxPrice}
                   onChange={e => setMaxPrice(e.target.value)}
                   placeholder="Any"
-                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
               <div>
@@ -233,7 +324,7 @@ export default function TransportationPage() {
                           <ArrowRight className="w-4 h-4 text-sky-400" />
                           <span className="font-semibold">{t.destination}</span>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-slate-500 mt-1">
+                        <div className="flex items-center gap-4 text-xs text-slate-500 mt-1 flex-wrap">
                           <span>{new Date(t.departureTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                           <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{duration(t.departureTime, t.arrivalTime)}</span>
                           <span>{new Date(t.arrivalTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
@@ -251,12 +342,12 @@ export default function TransportationPage() {
                           type="number"
                           min="1"
                           value={travelers}
-                          onChange={e => setTravelers(Number(e.target.value))}
+                          onChange={e => setTravelers(Math.max(1, Number(e.target.value) || 1))}
                           className="w-14 border border-slate-200 rounded-lg px-2 py-1 text-sm outline-none focus:border-sky-400 text-center"
                         />
                       </div>
                       <button
-                        onClick={() => handleBook(t)}
+                        onClick={() => openBookingModal(t)}
                         className="bg-sky-500 hover:bg-sky-600 text-white font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap"
                       >
                         Book Now
@@ -269,6 +360,137 @@ export default function TransportationPage() {
           </div>
         )}
       </div>
+
+      {/* Transportation Booking Modal */}
+      {selectedTransport && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-sky-100 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800">Confirm Transportation Booking</h2>
+                <p className="text-sm text-sky-600 font-medium">
+                  {selectedTransport.carrierName} • {selectedTransport.origin} → {selectedTransport.destination}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedTransport(null)}
+                aria-label="Close booking dialog"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {bookingError && (
+              <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-sm mb-4">
+                {bookingError}
+              </div>
+            )}
+
+            <form onSubmit={submitBooking} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 flex items-center gap-1 mb-1">
+                    <Users className="w-3.5 h-3.5 text-sky-500" /> Travelers
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    value={modalTravelers}
+                    onChange={e => setModalTravelers(Number(e.target.value))}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 flex items-center gap-1 mb-1">
+                    <Briefcase className="w-3.5 h-3.5 text-sky-500" /> Link to Trip (optional)
+                  </label>
+                  <select
+                    value={selectedTripId}
+                    onChange={e => setSelectedTripId(e.target.value)}
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-sky-400 bg-white"
+                  >
+                    <option value="">No linked trip</option>
+                    {trips.map(t => (
+                      <option key={t._id} value={t._id}>
+                        {t.title || t.destinationId?.name || 'Trip'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-3">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                  Lead Traveler Details
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={travelerName}
+                    onChange={e => setTravelerName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-400"
+                  />
+                  <input
+                    type="email"
+                    value={travelerEmail}
+                    onChange={e => setTravelerEmail(e.target.value)}
+                    placeholder="Email address"
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-400"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                  <input
+                    type="tel"
+                    value={travelerPhone}
+                    onChange={e => setTravelerPhone(e.target.value)}
+                    placeholder="Phone (7-15 digits)"
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-400"
+                  />
+                  <input
+                    type="text"
+                    value={specialRequests}
+                    onChange={e => setSpecialRequests(e.target.value)}
+                    placeholder="Special requests (optional)"
+                    className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-400"
+                  />
+                </div>
+              </div>
+
+              <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 flex items-center justify-between">
+                <div className="text-sm text-slate-600">
+                  ${selectedTransport.pricePerPerson}/person × {Math.max(1, Number(modalTravelers) || 1)} traveler{modalTravelers !== 1 ? 's' : ''}
+                </div>
+                <div className="text-xl font-bold text-sky-600">
+                  ${(selectedTransport.pricePerPerson * Math.max(1, Number(modalTravelers) || 1)).toLocaleString()}
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTransport(null)}
+                  disabled={bookingLoading}
+                  className="flex-1 border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold py-3 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bookingLoading}
+                  className="flex-1 bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
+                >
+                  {bookingLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  {bookingLoading ? 'Creating Booking...' : 'Continue to Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

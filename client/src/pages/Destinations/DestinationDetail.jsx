@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { MapPin, DollarSign, Star, Compass, Activity, ArrowLeft, Bookmark, Plane, Loader2, AlertCircle } from 'lucide-react'
-import { destinationsAPI, hotelsAPI } from '../../api/index'
+import { destinationsAPI, hotelsAPI, userAPI } from '../../api/index'
 import { useAuth } from '../../context/AuthContext'
 import { toast } from 'react-toastify'
 
 export default function DestinationDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user, updateUser } = useAuth()
 
   const [dest, setDest] = useState(null)
   const [hotels, setHotels] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [savingDest, setSavingDest] = useState(false)
 
   useEffect(() => {
     async function fetchData() {
@@ -35,9 +36,28 @@ export default function DestinationDetail() {
     fetchData()
   }, [id])
 
-  function handleSave() {
+  const isSaved = Boolean(
+    dest && user?.savedDestinations?.some((d) => (typeof d === 'object' ? d._id : d) === dest._id)
+  )
+
+  async function handleSave() {
     if (!isAuthenticated) { toast.info('Please login to save destinations'); navigate('/login'); return }
-    toast.success(`${dest.name} saved to your destinations!`)
+    setSavingDest(true)
+    try {
+      if (isSaved) {
+        const res = await userAPI.removeSavedDestination(dest._id)
+        if (res.data?.user) updateUser(res.data.user)
+        toast.success(`${dest.name} removed from saved destinations`)
+      } else {
+        const res = await userAPI.saveDestination(dest._id)
+        if (res.data?.user) updateUser(res.data.user)
+        toast.success(`${dest.name} saved to your destinations!`)
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update saved destinations')
+    } finally {
+      setSavingDest(false)
+    }
   }
 
   if (loading) {
@@ -84,8 +104,16 @@ export default function DestinationDetail() {
             <span className="bg-sky-500/80 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
               <DollarSign className="w-4 h-4" /> Est. ${dest.estimatedCost?.toLocaleString()}
             </span>
-            <button onClick={handleSave} className="bg-white/20 backdrop-blur-sm border border-white/30 hover:bg-white/30 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-colors">
-              <Bookmark className="w-4 h-4" /> Save
+            <button
+              onClick={handleSave}
+              disabled={savingDest}
+              className={`backdrop-blur-sm border px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-colors ${
+                isSaved
+                  ? 'bg-sky-500 border-sky-400 text-white hover:bg-sky-600'
+                  : 'bg-white/20 border-white/30 hover:bg-white/30 text-white'
+              }`}
+            >
+              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-white' : ''}`} /> {isSaved ? 'Saved' : 'Save'}
             </button>
           </div>
         </div>

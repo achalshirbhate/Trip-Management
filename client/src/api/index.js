@@ -36,7 +36,7 @@ export const destinationsAPI = {
 }
 
 export const tripsAPI = {
-  getAll: () => api.get('/trips'),
+  getAll: params => api.get('/trips', { params }),
   getById: id => api.get(`/trips/${id}`),
   create: data => api.post('/trips', data),
   update: (id, data) => api.put(`/trips/${id}`, data),
@@ -62,31 +62,46 @@ export const hotelsAPI = {
 }
 
 export const bookingsAPI = {
-  getAll: () => api.get('/bookings'),
+  getAll: params => api.get('/bookings', { params }),
+  getById: id => api.get(`/bookings/${id}`),
   create: data => api.post('/bookings', data),
-  cancel: id => api.put(`/bookings/${id}/cancel`),
+  update: (id, data) => api.put(`/bookings/${id}`, data),
+  cancel: id => api.patch(`/bookings/${id}/cancel`),
 }
 
 export const paymentsAPI = {
+  create: data => api.post('/payments/create', data),
+  verify: data => api.post('/payments/verify', data),
+  getById: id => api.get(`/payments/${id}`),
+  getByBooking: bookingId => api.get(`/payments/booking/${bookingId}`),
   simulate: data => api.post('/payments', data),
 }
 
 export const itineraryAPI = {
+  create: data => api.post('/itineraries', data),
   getByTrip: tripId => api.get(`/itineraries/${tripId}`),
   addActivity: (tripId, data) => api.post(`/itineraries/${tripId}/activities`, data),
   editActivity: (id, data) => api.put(`/itineraries/activities/${id}`, data),
   deleteActivity: id => api.delete(`/itineraries/activities/${id}`),
+  update: (id, data) => api.put(`/itineraries/${id}`, data),
+  delete: id => api.delete(`/itineraries/${id}`),
 }
 
 export const userAPI = {
   getProfile: () => api.get('/users/profile'),
   updateProfile: data => api.put('/users/profile', data),
-  changePassword: data => api.put('/users/password', data),
+  changePassword: data => api.patch('/users/change-password', data),
+  getSavedDestinations: () => api.get('/users/saved-destinations'),
+  saveDestination: destinationId => api.post('/users/saved-destinations', { destinationId }),
+  removeSavedDestination: destinationId => api.delete(`/users/saved-destinations/${destinationId}`),
 }
 
 export const notificationsAPI = {
-  getAll: () => api.get('/notifications'),
-  markRead: id => api.put(`/notifications/${id}/read`),
+  getAll: params => api.get('/notifications', { params }),
+  getById: id => api.get(`/notifications/${id}`),
+  markRead: id => api.patch(`/notifications/${id}/read`),
+  markAllRead: () => api.patch('/notifications/read-all'),
+  delete: id => api.delete(`/notifications/${id}`),
 }
 
 export const adminAPI = {

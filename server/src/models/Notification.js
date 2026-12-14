@@ -14,7 +14,14 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['booking_confirmed', 'booking_cancelled', 'payment_confirmed', 'reminder', 'general'],
+      enum: [
+        'booking_confirmed',
+        'booking_cancelled',
+        'payment_confirmed',
+        'payment_failed',
+        'reminder',
+        'general',
+      ],
       default: 'general',
     },
     bookingId: {

@@ -17,25 +17,53 @@ const paymentSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    transactionRef: {
+      type: String,
+      required: true,
+      unique: true,
+    },
     amount: {
       type: Number,
       required: true,
       min: [0, 'Amount cannot be negative'],
     },
+    currency: {
+      type: String,
+      default: 'USD',
+      uppercase: true,
+      trim: true,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['demo_card', 'card', 'sandbox'],
+      default: 'demo_card',
+    },
     status: {
       type: String,
-      enum: ['confirmed', 'failed', 'refunded'],
-      default: 'confirmed',
+      enum: ['pending', 'confirmed', 'failed', 'refunded'],
+      default: 'pending',
+    },
+    failureReason: {
+      type: String,
+      default: '',
     },
     cardHolderName: {
       type: String,
       trim: true,
       default: '',
     },
-    // Raw card number is NEVER stored — only last 4 digits
+    // Raw card number, CVV, and expiry are NEVER stored — only optional last 4 digits
     cardLastFour: {
       type: String,
       default: '',
+    },
+    verifiedAt: {
+      type: Date,
+      default: null,
+    },
+    isDemo: {
+      type: Boolean,
+      default: true,
     },
   },
   { timestamps: true }

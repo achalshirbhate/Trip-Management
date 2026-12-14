@@ -86,75 +86,75 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - **Validates: Requirements 5.2, 6.2, 14.4, 14.5**
   - [x] 6.4 Mount `/api/transportation` and `/api/hotels` routers in `server.js`
 
-- [ ] 7. Trip Planning — backend
-  - [ ] 7.1 Implement `TripController` with create, list, getById, update, delete handlers
+- [x] 7. Trip Planning — backend
+  - [x] 7.1 Implement `TripController` with create, list, getById, update, delete handlers
     - Validate departure date not in past, return date after departure, travelers >= 1
     - `list`: return only trips owned by `req.user._id`
     - _Requirements: 4.1–4.8_
-  - [ ]* 7.2 Write property tests for trip creation, listing, edit, and delete
+  - [x]* 7.2 Write property tests for trip creation, listing, edit, and delete
     - **Property 13: Trip creation round-trip**
     - **Property 14: Trip date and traveler validation**
     - **Property 15: User trips list completeness**
     - **Property 16: Trip edit and delete round-trip**
     - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.6, 4.7, 4.8**
-  - [ ] 7.3 Mount `/api/trips` router in `server.js`
+  - [x] 7.3 Mount `/api/trips` router in `server.js`
 
-- [ ] 8. Booking and Payment — backend
-  - [ ] 8.1 Implement `BookingController` with create, list, cancel handlers
+- [x] 8. Booking and Payment — backend
+  - [x] 8.1 Implement `BookingController` with create, list, cancel handlers
     - `create` (hotel): calculate total = pricePerNight × nights; create Booking
     - `create` (transportation): calculate total = pricePerPerson × travelers; create Booking
     - `cancel`: only if travel date is in the future; update status to "cancelled", set cancelledAt
     - `list`: return only bookings for `req.user._id` with Upcoming/Previous categorization metadata
     - _Requirements: 5.4, 5.5, 6.4, 6.5, 10.1–10.6_
-  - [ ]* 8.2 Write property tests for booking creation, price calculation, listing, and cancellation
+  - [x]* 8.2 Write property tests for booking creation, price calculation, listing, and cancellation
     - **Property 18: Transportation total price calculation**
     - **Property 20: Hotel total price calculation**
     - **Property 21: Booking creation round-trip**
     - **Property 28: Bookings list completeness and categorization**
     - **Property 29: Booking cancellation rules**
     - **Validates: Requirements 5.4, 5.5, 6.4, 6.5, 10.1, 10.2, 10.4, 10.5, 10.6**
-  - [ ] 8.3 Implement `PaymentController` with `simulatePayment` handler
+  - [x] 8.3 Implement `PaymentController` with `simulatePayment` handler
     - Generate confirmation number (nanoid), create Payment record (without raw card number), update Booking status to "paid"
     - Trigger notification creation on payment confirmation
     - _Requirements: 9.1–9.5_
-  - [ ]* 8.4 Write property tests for payment simulation
+  - [x]* 8.4 Write property tests for payment simulation
     - **Property 26: Payment record integrity**
     - **Property 27: Booking status set to "paid" after payment**
     - **Validates: Requirements 9.2, 9.3, 9.4, 9.5**
-  - [ ] 8.5 Mount `/api/bookings` and `/api/payments` routers in `server.js`
+  - [x] 8.5 Mount `/api/bookings` and `/api/payments` routers in `server.js`
 
-- [ ] 9. Checkpoint — Booking and Payment backend
+- [x] 9. Checkpoint — Booking and Payment backend
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Itinerary — backend
-  - [ ] 10.1 Implement `ItineraryController` with getByTrip, addActivity, editActivity, deleteActivity handlers
+- [x] 10. Itinerary — backend
+  - [x] 10.1 Implement `ItineraryController` with getByTrip, addActivity, editActivity, deleteActivity handlers
     - Activities stored embedded in Itinerary document, sorted by day ascending on retrieval
     - _Requirements: 7.1–7.6_
-  - [ ]* 10.2 Write property tests for itinerary activities
+  - [x]* 10.2 Write property tests for itinerary activities
     - **Property 22: Itinerary activities stored and ordered correctly**
     - **Property 23: Activity edit and delete round-trip**
     - **Validates: Requirements 7.2, 7.3, 7.4, 7.5**
-  - [ ] 10.3 Mount `/api/itineraries` router in `server.js`
+  - [x] 10.3 Mount `/api/itineraries` router in `server.js`
 
-- [ ] 11. User Profile — backend
-  - [ ] 11.1 Implement `UserController` with getProfile, updateProfile, changePassword handlers
+- [x] 11. User Profile — backend
+  - [x] 11.1 Implement `UserController` with getProfile, updateProfile, changePassword handlers
     - `updateProfile`: validate phone (re-use `isValidPhone`), persist fullName and phone
     - `changePassword`: verify current password with bcrypt, check new === confirmation, hash and persist
     - _Requirements: 11.1–11.8_
-  - [ ]* 11.2 Write property tests for profile and password change
+  - [x]* 11.2 Write property tests for profile and password change
     - **Property 30: Profile data persistence**
     - **Property 31: Password change correctness**
     - **Validates: Requirements 11.1, 11.2, 11.5, 11.8**
-  - [ ] 11.3 Mount `/api/users` router in `server.js`
+  - [x] 11.3 Mount `/api/users` router in `server.js`
 
-- [ ] 12. Notifications — backend
-  - [ ] 12.1 Implement `NotificationController` with list and markRead handlers
+- [x] 12. Notifications — backend
+  - [x] 12.1 Implement `NotificationController` with list and markRead handlers
     - Internal helper `createNotification(userId, message, type, bookingId)` called by BookingController and PaymentController
     - _Requirements: 13.1–13.5_
-  - [ ]* 12.2 Write property tests for notification creation and read-marking
+  - [x]* 12.2 Write property tests for notification creation and read-marking
     - **Property 33: Notifications created on booking events**
     - **Validates: Requirements 13.1, 13.2, 13.4**
-  - [ ] 12.3 Mount `/api/notifications` router in `server.js`
+  - [x] 12.3 Mount `/api/notifications` router in `server.js`
 
 - [ ] 13. Admin — backend
   - [ ] 13.1 Implement `AdminController` with listUsers, updateUserStatus, listAllBookings, updateBookingStatus, getAnalytics handlers
@@ -203,55 +203,55 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - Cost range and activity type filter controls
     - Display no-results message when empty
     - _Requirements: 3.1–3.6_
-  - [ ] 17.3 Implement Destination Detail page (`/destinations/:id`)
+  - [x] 17.3 Implement Destination Detail page (`/destinations/:id`)
     - Display all required fields: name, images, description, estimatedCost, attractions, activities
     - "Save" button for authenticated users
     - _Requirements: 3.2_
 
-- [ ] 18. Trip pages — frontend
-  - [ ] 18.1 Implement Create Trip page (`/trips/new`) with React Hook Form
+- [x] 18. Trip pages — frontend
+  - [x] 18.1 Implement Create Trip page (`/trips/new`) with React Hook Form
     - Fields: destination (dropdown), departureDate, returnDate, travelers, budget
     - Inline validation for date rules and traveler count; display per-field errors
     - _Requirements: 4.1–4.5_
-  - [ ] 18.2 Implement My Trips page (`/trips`)
+  - [x] 18.2 Implement My Trips page (`/trips`)
     - Fetch from `/api/trips`; list all user trips with destination name and travel dates
     - Delete button per trip
     - _Requirements: 4.6, 4.8, 12.5_
-  - [ ] 18.3 Implement Trip Detail page (`/trips/:id`)
+  - [x] 18.3 Implement Trip Detail page (`/trips/:id`)
     - Display trip info, edit form for dates/travelers/budget, link to itinerary, budget summary
     - _Requirements: 4.7, 8.1–8.4_
 
-- [ ] 19. Transportation and Hotel booking pages — frontend
+- [x] 19. Transportation and Hotel booking pages — frontend
   - [x] 19.1 Implement Transportation Booking page (`/transportation`)
     - Search form: origin, destination, departureDate; display results table with all required fields
     - "Book" button opens traveler count input and confirms booking
     - Display no-results message when empty
     - _Requirements: 5.1–5.6_
-  - [ ] 19.2 Implement Hotel Booking page (`/hotels`)
+  - [x] 19.2 Implement Hotel Booking page (`/hotels`)
     - Search form: destination, checkIn, checkOut, guests; display results cards with all required fields
     - "Book" button confirms booking
     - Display no-results message when empty
     - _Requirements: 6.1–6.6_
 
-- [ ] 20. Payment pages — frontend
-  - [ ] 20.1 Implement Booking Summary page (`/bookings/summary`)
+- [x] 20. Payment pages — frontend
+  - [x] 20.1 Implement Booking Summary page (`/bookings/summary`)
     - Display selected booking details and calculated total price
     - Demo payment form: cardHolderName, masked card number, expiry, CVV (never sent to backend)
     - On confirm: POST to `/api/payments` with bookingId
     - _Requirements: 9.1–9.3_
-  - [ ] 20.2 Implement Booking Confirmation page (`/bookings/confirmation`)
+  - [x] 20.2 Implement Booking Confirmation page (`/bookings/confirmation`)
     - Display confirmation number and booking details from payment response
     - _Requirements: 9.4_
 
-- [ ] 21. My Bookings page — frontend
-  - [ ] 21.1 Implement My Bookings page (`/bookings`)
+- [x] 21. My Bookings page — frontend
+  - [x] 21.1 Implement My Bookings page (`/bookings`)
     - Fetch from `/api/bookings`; display in "Upcoming" and "Previous" tabs
     - Booking detail view showing type, destination/route, dates, total price, payment status
     - Cancel button for Upcoming bookings; show error toast for past booking cancellation attempt
     - _Requirements: 10.1–10.6_
 
-- [ ] 22. Itinerary page — frontend
-  - [ ] 22.1 Implement Itinerary page (`/itinerary/:tripId`)
+- [x] 22. Itinerary page — frontend
+  - [x] 22.1 Implement Itinerary page (`/itinerary/:tripId`)
     - Fetch itinerary from `/api/itineraries/:tripId`
     - Add Activity form: day, startTime, title, description; inline update (no full page reload)
     - Display activities grouped by day in ascending order
@@ -259,39 +259,39 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - _Requirements: 7.1–7.6_
 
 - [ ] 23. Budget Calculator — frontend
-  - [ ] 23.1 Implement `budgetCalculator.js` utility functions
+  - [x] 23.1 Implement `budgetCalculator.js` utility functions
     - `aggregateBookingCosts(bookings)` and `computeBudgetStatus(total, budget)`
     - _Requirements: 8.1–8.4_
   - [ ]* 23.2 Write property tests for budget calculator utilities
     - **Property 24: Budget aggregation invariant**
     - **Property 25: Budget status correctness**
     - **Validates: Requirements 8.1, 8.3, 8.4**
-  - [ ] 23.3 Integrate budget display into Trip Detail page
+  - [x] 23.3 Integrate budget display into Trip Detail page
     - Show total spend vs. target budget; warning indicator when spend >= budget; remaining amount otherwise
     - _Requirements: 8.2, 8.3, 8.4_
 
-- [ ] 24. User Dashboard — frontend
-  - [ ] 24.1 Implement User Dashboard page (`/dashboard`)
+- [x] 24. User Dashboard — frontend
+  - [x] 24.1 Implement User Dashboard page (`/dashboard`)
     - Personalized welcome message using authenticated user's fullName
     - Stat cards: trip count, upcoming bookings count, saved destinations count
     - Recent trips list; each trip navigates to `/trips/:id` on click
     - _Requirements: 12.1–12.6_
 
-- [ ] 25. User Profile page — frontend
-  - [ ] 25.1 Implement My Profile page (`/profile`)
+- [x] 25. User Profile page — frontend
+  - [x] 25.1 Implement My Profile page (`/profile`)
     - Display and edit fullName, email (read-only), phone
     - Separate password change form with currentPassword, newPassword, confirmPassword fields
     - Inline validation errors; toast on success
     - _Requirements: 11.1–11.8_
 
-- [ ] 26. Notifications — frontend
-  - [ ] 26.1 Implement notification display using React Toastify
+- [x] 26. Notifications — frontend
+  - [x] 26.1 Implement notification display using React Toastify
     - Fetch unread notifications on app load; display each via `toast.info()`
     - On display, call `PUT /api/notifications/:id/read`
     - Provide a Notifications page (`/notifications`) listing all past notifications
     - _Requirements: 13.1–13.5_
 
-- [ ] 27. Checkpoint — Core frontend complete
+- [x] 27. Checkpoint — Core frontend complete
   - Ensure all client tests pass and all backend integration tests pass, ask the user if questions arise.
 
 - [ ] 28. Admin Dashboard — frontend
@@ -315,7 +315,7 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - _Requirements: 14.7_
 
 - [ ] 29. UI polish and shared components
-  - [ ] 29.1 Build shared Navbar with Lucide React icons, light-blue/white theme, and authenticated user menu
+  - [x] 29.1 Build shared Navbar with Lucide React icons, light-blue/white theme, and authenticated user menu
     - Show notification bell with unread count badge; link to `/notifications`
     - _Requirements: 15.4, 15.5_
   - [ ] 29.2 Ensure responsive layout for all pages (min-width 320 px) using Tailwind CSS responsive utilities

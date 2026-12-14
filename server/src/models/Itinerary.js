@@ -21,6 +21,9 @@ const activitySchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    date: {
+      type: Date,
+    },
   },
   { _id: true }
 );

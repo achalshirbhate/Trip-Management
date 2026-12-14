@@ -40,11 +40,27 @@ const bookingSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
+    travelDate: {
+      type: Date,
+      default: null,
+    },
     // Common
     tripId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Trip',
       default: null,
+    },
+    confirmationNumber: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+    travelerDetails: {
+      fullName: { type: String, trim: true, default: '' },
+      email: { type: String, trim: true, default: '' },
+      phone: { type: String, trim: true, default: '' },
+      specialRequests: { type: String, trim: true, default: '' },
     },
     totalPrice: {
       type: Number,
@@ -54,12 +70,17 @@ const bookingSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'cancelled', 'paid'],
-      default: 'confirmed',
+      default: 'pending',
     },
     paymentStatus: {
       type: String,
-      enum: ['unpaid', 'paid'],
+      enum: ['unpaid', 'pending', 'paid', 'failed', 'refunded'],
       default: 'unpaid',
+    },
+    paymentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Payment',
+      default: null,
     },
     cancelledAt: {
       type: Date,

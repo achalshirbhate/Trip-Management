@@ -4,7 +4,7 @@ import { Plane, Menu, X, Bell, User, ChevronDown, LogOut, LayoutDashboard, Brief
 import { useAuth } from '../context/AuthContext'
 
 export default function Navbar() {
-  const { isAuthenticated, isAdmin, user, logout } = useAuth()
+  const { isAuthenticated, isAdmin, user, logout, unreadCount } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [dropOpen, setDropOpen] = useState(false)
@@ -41,8 +41,17 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             {isAuthenticated ? (
               <>
-                <Link to="/notifications" className="relative p-2 text-slate-600 hover:text-sky-600 transition-colors">
+                <Link
+                  to="/notifications"
+                  aria-label="Notifications"
+                  className="relative p-2 text-slate-600 hover:text-sky-600 transition-colors"
+                >
                   <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-sky-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </Link>
                 <div className="relative">
                   <button
@@ -96,6 +105,14 @@ export default function Navbar() {
               <NavLink to="/dashboard" className="block py-2 text-slate-700 hover:text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>Dashboard</NavLink>
               <NavLink to="/trips" className="block py-2 text-slate-700 hover:text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>My Trips</NavLink>
               <NavLink to="/bookings" className="block py-2 text-slate-700 hover:text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>My Bookings</NavLink>
+              <NavLink to="/notifications" className="flex items-center justify-between py-2 text-slate-700 hover:text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>
+                <span>Notifications</span>
+                {unreadCount > 0 && (
+                  <span className="bg-sky-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    {unreadCount}
+                  </span>
+                )}
+              </NavLink>
               <NavLink to="/profile" className="block py-2 text-slate-700 hover:text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>Profile</NavLink>
               {isAdmin && <NavLink to="/admin" className="block py-2 text-sky-600 font-medium" onClick={() => setMenuOpen(false)}>Admin</NavLink>}
               <button onClick={handleLogout} className="block w-full text-left py-2 text-red-500 font-medium">Logout</button>
