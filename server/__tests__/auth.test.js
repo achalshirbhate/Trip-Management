@@ -7,6 +7,9 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const fc = require('fast-check');
 const app = require('../server');
 const User = require('../src/models/User');
 
@@ -250,5 +253,118 @@ describe('POST /api/auth/logout', () => {
   test('returns 401 without token', async () => {
     const res = await request(app).post('/api/auth/logout');
     expect(res.status).toBe(401);
+  });
+});
+
+// ── Property-Based Auth Tests (Properties 1, 5, 6, 7, 8, 9, 10) ───────────────
+describe('Property-based authentication & JWT tests', () => {
+  // Feature: travel-planning-booking, Property 1: Registration rejects incomplete payloads
+  test('Property 1: Registration rejects any payload missing one or more required fields', async () => {
+    const required = ['fullName', 'email', 'phone', 'password'];
+    await fc.assert(
+      fc.asyncProperty(
+        fc.subarray(required, { minLength: 1 }),
+        async (missingFields) => {
+          const payload = makeUser();
+          missingFields.forEach((f) => delete payload[f]);
+          const res = await request(app).post('/api/auth/register').send(payload);
+          expect(res.status).toBe(400);
+          expect(res.body.success).toBe(false);
+          missingFields.forEach((f) => expect(res.body.fields).toContain(f));
+        }
+      ),
+      { numRuns: 15 }
+    );
+  });
+
+  // Feature: travel-planning-booking, Property 5: Password stored as hash, never plaintext
+  // Feature: travel-planning-booking, Property 6: Duplicate email registration is rejected
+  // Feature: travel-planning-booking, Property 7: Successful registration returns JWT and profile
+  // Feature: travel-planning-booking, Property 8: Login with correct credentials returns valid JWT
+  // Feature: travel-planning-booking, Property 9: Login with wrong credentials returns generic error
+  test('Properties 5–9: Registration hashes password, rejects duplicates, and login issues 7d JWT or generic error', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.string({ minLength: 8, maxLength: 20 }).filter((s) => s.trim().length >= 8),
+        fc.stringMatching(/^\d{7,15}$/),
+        async (password, phone) => {
+          const email = uniqueEmail();
+          const reg = await request(app).post('/api/auth/register').send({
+            fullName: 'PBT Auth User',
+            email,
+            phone,
+            password,
+          });
+          expect(reg.status).toBe(201);
+          expect(reg.body.token).toBeTruthy();
+          expect(reg.body.user).toMatchObject({
+            fullName: 'PBT Auth User',
+            email: email.toLowerCase(),
+            phone,
+            role: 'user',
+          });
+
+          const dbUser = await User.findOne({ email: email.toLowerCase() }).select('+password');
+          expect(dbUser.password).not.toBe(password);
+          expect(await bcrypt.compare(password, dbUser.password)).toBe(true);
+
+          const dup = await request(app).post('/api/auth/register').send({
+            fullName: 'Dup User',
+            email,
+            phone,
+            password,
+          });
+          expect(dup.status).toBe(409);
+
+          const loginOk = await request(app).post('/api/auth/login').send({ email, password });
+          expect(loginOk.status).toBe(200);
+          const decoded = jwt.decode(loginOk.body.token);
+          expect(decoded.id).toBe(dbUser._id.toString());
+          expect(decoded.role).toBe('user');
+          expect(decoded.exp - decoded.iat).toBe(7 * 24 * 60 * 60);
+
+          const loginBad = await request(app)
+            .post('/api/auth/login')
+            .send({ email, password: `${password}_wrong` });
+          expect(loginBad.status).toBe(401);
+          expect(loginBad.body.message).toBe('Invalid email or password');
+        }
+      ),
+      { numRuns: 5 }
+    );
+  });
+
+  // Feature: travel-planning-booking, Property 10: Protected routes require valid JWT
+  test('Property 10: Protected user routes return 401 without a valid JWT and succeed with one', async () => {
+    const { res: reg } = await registerUser();
+    const validToken = reg.body.token;
+    const protectedEndpoints = [
+      '/api/auth/me',
+      '/api/trips',
+      '/api/bookings',
+      '/api/users/profile',
+      '/api/notifications',
+    ];
+
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom(...protectedEndpoints),
+        async (path) => {
+          const unauth = await request(app).get(path);
+          expect(unauth.status).toBe(401);
+
+          const badAuth = await request(app)
+            .get(path)
+            .set('Authorization', 'Bearer invalid.jwt.token');
+          expect(badAuth.status).toBe(401);
+
+          const authed = await request(app)
+            .get(path)
+            .set('Authorization', `Bearer ${validToken}`);
+          expect(authed.status).toBe(200);
+        }
+      ),
+      { numRuns: 15 }
+    );
   });
 });

@@ -25,7 +25,7 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
   - [x] 3.1 Implement validation utilities in `server/src/utils/validators.js`
     - `isValidEmail`, `isValidPassword` (length >= 8), `isValidPhone` (digits only, 7–15 chars), `isDateInPast`, `isReturnAfterDeparture`
     - _Requirements: 1.2, 1.3, 1.4, 4.2, 4.3_
-  - [ ]* 3.2 Write property tests for validation utilities
+  - [x]* 3.2 Write property tests for validation utilities
     - **Property 2: Email format validation is exhaustive**
     - **Property 3: Password length gate**
     - **Property 4: Phone number validation is consistent**
@@ -38,7 +38,7 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - `protect`: verify Bearer token, set `req.user`, return 401 if missing/invalid
     - `adminOnly`: check `req.user.role === 'admin'`, return 403 otherwise
     - _Requirements: 2.6, 2.7, 14.1_
-  - [ ]* 3.5 Write property tests for auth middleware
+  - [x]* 3.5 Write property tests for auth middleware
     - **Property 10: Protected routes require valid JWT**
     - **Property 34: Admin access control**
     - **Validates: Requirements 2.6, 2.7, 14.1**
@@ -46,7 +46,7 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - `register`: validate fields (1.1–1.4), check for duplicate email (1.6), hash password with bcrypt, persist User, return JWT + profile (1.8)
     - `login`: find user by email, compare bcrypt hash, issue JWT (2.2–2.4)
     - _Requirements: 1.1–1.8, 2.1–2.4_
-  - [ ]* 3.7 Write property tests for registration and login
+  - [x]* 3.7 Write property tests for registration and login
     - **Property 1: Registration rejects incomplete payloads**
     - **Property 5: Password stored as hash, never plaintext**
     - **Property 6: Duplicate email registration is rejected**
@@ -64,7 +64,7 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - `getAll` accepts query params: `q` (name/description search, case-insensitive), `minCost`, `maxCost`, `activity`
     - `delete` triggers cascade: remove all Hotels and Transportation with that destinationId
     - _Requirements: 3.1–3.6, 14.3, 14.8_
-  - [ ]* 5.2 Write property tests for destination search and admin CRUD
+  - [x]* 5.2 Write property tests for destination search and admin CRUD
     - **Property 11: Destination search returns only matching results**
     - **Property 12: Destination display includes all required fields**
     - **Property 35: Admin CRUD round-trip for content entities (Destination)**
@@ -156,49 +156,49 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
     - **Validates: Requirements 13.1, 13.2, 13.4**
   - [x] 12.3 Mount `/api/notifications` router in `server.js`
 
-- [ ] 13. Admin — backend
-  - [ ] 13.1 Implement `AdminController` with listUsers, updateUserStatus, listAllBookings, updateBookingStatus, getAnalytics handlers
+- [x] 13. Admin — backend
+  - [x] 13.1 Implement `AdminController` with listUsers, updateUserStatus, listAllBookings, updateBookingStatus, getAnalytics handlers
     - `getAnalytics`: count Users, Bookings, Destinations; sum revenue from confirmed Payments
     - _Requirements: 14.1–14.7_
-  - [ ]* 13.2 Write property tests for admin analytics and user management
+  - [x]* 13.2 Write property tests for admin analytics and user management
     - **Property 37: Admin analytics counts reflect database state**
     - **Validates: Requirements 14.2**
-  - [ ] 13.3 Mount `/api/admin` router (apply both `protect` and `adminOnly` middleware) in `server.js`
+  - [x] 13.3 Mount `/api/admin` router (apply both `protect` and `adminOnly` middleware) in `server.js`
 
-- [ ] 14. Checkpoint — Backend complete
+- [x] 14. Checkpoint — Backend complete
   - Ensure all server tests pass, ask the user if questions arise.
 
-- [ ] 15. Frontend foundation
-  - [ ] 15.1 Set up React Router v6 routes in `App.jsx`
+- [x] 15. Frontend foundation
+  - [x] 15.1 Set up React Router v6 routes in `App.jsx`
     - Public routes: `/`, `/explore`, `/destinations/:id`, `/login`, `/register`, `/transportation`, `/hotels`
     - Protected routes (User): `/dashboard`, `/trips`, `/trips/:id`, `/trips/new`, `/itinerary/:tripId`, `/bookings`, `/bookings/summary`, `/bookings/confirmation`, `/profile`, `/notifications`
     - Protected routes (Admin): `/admin`, `/admin/destinations`, `/admin/hotels`, `/admin/transportation`, `/admin/users`, `/admin/bookings`
     - _Requirements: 2.5, 14.1_
-  - [ ] 15.2 Implement `AuthContext` in `client/src/context/AuthContext.jsx`
+  - [x] 15.2 Implement `AuthContext` in `client/src/context/AuthContext.jsx`
     - Store JWT and user object in localStorage; expose `login(token, user)`, `logout()`, and `isAuthenticated` helpers
     - Create `ProtectedRoute` and `AdminRoute` wrapper components that redirect on auth failure
     - _Requirements: 2.5, 2.6, 2.7, 14.1_
-  - [ ] 15.3 Implement the Axios API instance in `client/src/api/index.js`
+  - [x] 15.3 Implement the Axios API instance in `client/src/api/index.js`
     - Attach `Authorization: Bearer <token>` to every request
     - Intercept 401 responses and call `logout()` then redirect to `/login`
     - _Requirements: 2.7_
 
-- [ ] 16. Auth pages — frontend
-  - [ ] 16.1 Implement Register page (`/register`) with React Hook Form
+- [x] 16. Auth pages — frontend
+  - [x] 16.1 Implement Register page (`/register`) with React Hook Form
     - Fields: fullName, email, phone, password; inline validation messages for each field
     - On success: store token + user via AuthContext, redirect to `/dashboard`
     - _Requirements: 1.1–1.8_
-  - [ ] 16.2 Implement Login page (`/login`) with React Hook Form
+  - [x] 16.2 Implement Login page (`/login`) with React Hook Form
     - Fields: email, password; display generic error on auth failure
     - On success: store token + user via AuthContext, redirect to `/dashboard`
     - _Requirements: 2.1–2.5_
 
-- [ ] 17. Destination pages — frontend
-  - [ ] 17.1 Implement Home page (`/`) with all required sections
+- [x] 17. Destination pages — frontend
+  - [x] 17.1 Implement Home page (`/`) with all required sections
     - Hero with search bar, Popular Destinations, Featured Hotels, Travel Packages, Why Choose Us, Testimonials
     - Search submission navigates to `/explore?q=<query>`
     - _Requirements: 15.1, 15.2_
-  - [ ] 17.2 Implement Explore Destinations page (`/explore`)
+  - [x] 17.2 Implement Explore Destinations page (`/explore`)
     - Fetch from `/api/destinations` with query params from URL search params
     - Cost range and activity type filter controls
     - Display no-results message when empty
@@ -294,23 +294,23 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
 - [x] 27. Checkpoint — Core frontend complete
   - Ensure all client tests pass and all backend integration tests pass, ask the user if questions arise.
 
-- [ ] 28. Admin Dashboard — frontend
-  - [ ] 28.1 Implement Admin Dashboard home page (`/admin`)
+- [x] 28. Admin Dashboard — frontend
+  - [x] 28.1 Implement Admin Dashboard home page (`/admin`)
     - Fetch and display analytics: total users, total bookings, total destinations, total revenue
     - _Requirements: 14.2_
-  - [ ] 28.2 Implement Admin Destinations page (`/admin/destinations`)
+  - [x] 28.2 Implement Admin Destinations page (`/admin/destinations`)
     - Table of all destinations with create, edit, delete actions; delete triggers cascade removal
     - _Requirements: 14.3, 14.8_
-  - [ ] 28.3 Implement Admin Hotels page (`/admin/hotels`)
+  - [x] 28.3 Implement Admin Hotels page (`/admin/hotels`)
     - Table of all hotels with create, edit, delete actions
     - _Requirements: 14.4_
   - [x] 28.4 Implement Admin Transportation page (`/admin/transportation`)
     - Table of all transportation records with create, edit, delete actions
     - _Requirements: 14.5_
-  - [ ] 28.5 Implement Admin Users page (`/admin/users`)
+  - [x] 28.5 Implement Admin Users page (`/admin/users`)
     - Table of all users with activate/deactivate toggle
     - _Requirements: 14.6_
-  - [ ] 28.6 Implement Admin Bookings page (`/admin/bookings`)
+  - [x] 28.6 Implement Admin Bookings page (`/admin/bookings`)
     - Table of all bookings with status update dropdown per booking
     - _Requirements: 14.7_
 
@@ -318,10 +318,10 @@ Implement the full-stack Travel Planning & Booking System incrementally, startin
   - [x] 29.1 Build shared Navbar with Lucide React icons, light-blue/white theme, and authenticated user menu
     - Show notification bell with unread count badge; link to `/notifications`
     - _Requirements: 15.4, 15.5_
-  - [ ] 29.2 Ensure responsive layout for all pages (min-width 320 px) using Tailwind CSS responsive utilities
+  - [x] 29.2 Ensure responsive layout for all pages (min-width 320 px) using Tailwind CSS responsive utilities
     - _Requirements: 15.3_
 
-- [ ] 30. Final checkpoint — Ensure all tests pass
+- [x] 30. Final checkpoint — Ensure all tests pass
   - Ensure all tests pass (server + client), ask the user if questions arise.
 
 ---

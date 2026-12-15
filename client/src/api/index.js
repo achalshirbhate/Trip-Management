@@ -106,9 +106,12 @@ export const notificationsAPI = {
 
 export const adminAPI = {
   getAnalytics: () => api.get('/admin/analytics'),
-  getUsers: () => api.get('/admin/users'),
-  updateUserStatus: (id, data) => api.put(`/admin/users/${id}/status`, data),
-  getBookings: () => api.get('/admin/bookings'),
+  getUsers: params => api.get('/admin/users', { params }),
+  getUserById: id => api.get(`/admin/users/${id}`),
+  updateUser: (id, data) => api.put(`/admin/users/${id}`, data),
+  updateUserStatus: (id, data) => api.patch(`/admin/users/${id}/status`, data),
+  getBookings: params => api.get('/admin/bookings', { params }),
+  getBookingById: id => api.get(`/admin/bookings/${id}`),
   updateBookingStatus: (id, data) => api.put(`/admin/bookings/${id}/status`, data),
 }
 

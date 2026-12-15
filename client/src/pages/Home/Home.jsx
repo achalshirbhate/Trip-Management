@@ -27,7 +27,7 @@ export default function Home() {
           <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm border border-white/30 text-white text-sm px-4 py-2 rounded-full mb-6">
             <Plane className="w-4 h-4" /> Your Next Adventure Awaits
           </div>
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight">
+          <h1 className="text-3xl sm:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight">
             Explore the World,<br /><span className="text-sky-300">Your Way.</span>
           </h1>
           <p className="text-sky-100 text-xl mb-10 max-w-2xl mx-auto">
@@ -35,25 +35,25 @@ export default function Home() {
           </p>
 
           {/* Search box */}
-          <form onSubmit={handleSearch} className="bg-white rounded-2xl shadow-2xl p-4 flex flex-col sm:flex-row gap-3 max-w-3xl mx-auto">
-            <div className="flex items-center gap-2 flex-1 border border-sky-100 rounded-xl px-3 py-2">
+          <form onSubmit={handleSearch} className="bg-white rounded-2xl shadow-2xl p-3 sm:p-4 flex flex-col sm:flex-row gap-3 max-w-3xl mx-auto">
+            <div className="flex items-center gap-2 flex-1 min-w-0 border border-sky-100 rounded-xl px-3 py-2">
               <MapPin className="w-5 h-5 text-sky-400 shrink-0" />
               <input
-                className="flex-1 outline-none text-slate-700 placeholder-slate-400 text-sm"
+                className="flex-1 min-w-0 outline-none text-slate-700 placeholder-slate-400 text-sm"
                 placeholder="Where do you want to go?"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2 border border-sky-100 rounded-xl px-3 py-2 sm:w-44">
+            <div className="flex items-center gap-2 border border-sky-100 rounded-xl px-3 py-2 sm:w-44 min-w-0">
               <Calendar className="w-5 h-5 text-sky-400 shrink-0" />
-              <input type="date" className="outline-none text-slate-700 text-sm w-full" value={date} onChange={e => setDate(e.target.value)} />
+              <input type="date" className="outline-none text-slate-700 text-sm w-full min-w-0" value={date} onChange={e => setDate(e.target.value)} />
             </div>
-            <div className="flex items-center gap-2 border border-sky-100 rounded-xl px-3 py-2 sm:w-36">
+            <div className="flex items-center gap-2 border border-sky-100 rounded-xl px-3 py-2 sm:w-36 min-w-0">
               <Users className="w-5 h-5 text-sky-400 shrink-0" />
-              <input type="number" min="1" className="outline-none text-slate-700 text-sm w-full" value={travelers} onChange={e => setTravelers(e.target.value)} placeholder="Travelers" />
+              <input type="number" min="1" className="outline-none text-slate-700 text-sm w-full min-w-0" value={travelers} onChange={e => setTravelers(e.target.value)} placeholder="Travelers" />
             </div>
-            <button type="submit" className="bg-sky-500 hover:bg-sky-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center gap-2 transition-colors whitespace-nowrap">
+            <button type="submit" className="bg-sky-500 hover:bg-sky-600 text-white px-6 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap">
               <Search className="w-4 h-4" /> Search
             </button>
           </form>

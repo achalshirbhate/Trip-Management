@@ -13,7 +13,7 @@ const {
  * Builds Mongo filter and pagination options for hotel listing/search.
  */
 async function buildHotelQuery(query) {
-  const { destinationId, minPrice, maxPrice, minStars, starRating, q, checkIn, checkOut, guests } = query;
+  const { destinationId, minPrice, maxPrice, minStars, starRating, q, checkIn, checkOut, guests, sortBy, sortOrder } = query;
 
   const pagination = parsePagination(query, 20, 100);
   if (pagination.error) {
@@ -95,18 +95,42 @@ async function buildHotelQuery(query) {
     const destIds = matchingDestinations.map((d) => d._id);
     filter.$or = [
       { name: { $regex: pattern, $options: 'i' } },
+      { location: { $regex: pattern, $options: 'i' } },
+      { address: { $regex: pattern, $options: 'i' } },
       ...(destIds.length > 0 ? [{ destinationId: { $in: destIds } }] : []),
     ];
   }
 
-  return { filter, pagination };
+  let sort = { createdAt: -1 };
+  const dir = sortOrder === 'asc' ? 1 : -1;
+  if (sortBy === 'price') {
+    sort = { pricePerNight: sortOrder === 'desc' ? -1 : 1 };
+  } else if (sortBy === 'rating') {
+    sort = { starRating: dir, pricePerNight: 1 };
+  }
+
+  return { filter, pagination, sort };
 }
 
 /**
  * Validates hotel create/update payload.
  */
 function validateHotelPayload(body, { isUpdate = false } = {}) {
-  const { name, destinationId, images, starRating, pricePerNight, facilities, isActive } = body;
+  const {
+    name,
+    destinationId,
+    images,
+    starRating,
+    pricePerNight,
+    facilities,
+    description,
+    address,
+    location,
+    availableRooms,
+    contactDetails,
+    isAvailable,
+    isActive,
+  } = body;
   const errors = [];
   const fields = [];
   const data = {};
@@ -161,6 +185,44 @@ function validateHotelPayload(body, { isUpdate = false } = {}) {
     }
   }
 
+  if (description !== undefined) {
+    data.description = typeof description === 'string' ? description.trim() : '';
+  }
+
+  if (address !== undefined) {
+    data.address = typeof address === 'string' ? address.trim() : '';
+  }
+
+  if (location !== undefined) {
+    data.location = typeof location === 'string' ? location.trim() : '';
+  }
+
+  if (availableRooms !== undefined && availableRooms !== '') {
+    const roomsNum = Number(availableRooms);
+    if (!Number.isInteger(roomsNum) || roomsNum < 0) {
+      errors.push('availableRooms must be a non-negative integer');
+      fields.push('availableRooms');
+    } else {
+      data.availableRooms = roomsNum;
+    }
+  }
+
+  if (contactDetails !== undefined && contactDetails !== null && typeof contactDetails === 'object') {
+    data.contactDetails = {
+      phone: typeof contactDetails.phone === 'string' ? contactDetails.phone.trim() : '',
+      email: typeof contactDetails.email === 'string' ? contactDetails.email.trim() : '',
+    };
+  }
+
+  if (isAvailable !== undefined) {
+    if (typeof isAvailable !== 'boolean') {
+      errors.push('isAvailable must be a boolean');
+      fields.push('isAvailable');
+    } else {
+      data.isAvailable = isAvailable;
+    }
+  }
+
   if (isUpdate && isActive !== undefined) {
     if (typeof isActive !== 'boolean') {
       errors.push('isActive must be a boolean');
@@ -189,13 +251,13 @@ async function listHotels(req, res, next) {
       });
     }
 
-    const { filter, pagination } = built;
+    const { filter, pagination, sort } = built;
     const { page, limit, skip } = pagination;
 
     const [hotels, total] = await Promise.all([
       Hotel.find(filter)
         .populate('destinationId', 'name country')
-        .sort({ createdAt: -1 })
+        .sort(sort || { createdAt: -1 })
         .skip(skip)
         .limit(limit),
       Hotel.countDocuments(filter),

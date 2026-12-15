@@ -90,13 +90,13 @@ export default function CreateTrip() {
         </button>
 
         <div className="bg-white rounded-2xl shadow-md border border-sky-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-sky-600 to-sky-800 p-8 text-white">
+          <div className="bg-gradient-to-r from-sky-600 to-sky-800 p-5 sm:p-8 text-white">
             <Plane className="w-10 h-10 mb-3 opacity-80" />
             <h1 className="text-3xl font-bold mb-1">Plan Your Trip</h1>
             <p className="text-sky-200">Fill in the details to create your travel plan.</p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="p-8 space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="p-5 sm:p-8 space-y-6">
             {/* API error */}
             {(submitError || destError) && (
               <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-sm">

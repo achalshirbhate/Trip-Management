@@ -87,7 +87,7 @@ export default function AdminDestinations() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Destinations</h1>
           <p className="text-slate-500 text-sm mt-1">{destinations.length} destinations</p>
@@ -158,6 +158,7 @@ export default function AdminDestinations() {
       {/* Table */}
       {!loading && !error && (
         <div className="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-sky-50 text-slate-500 text-xs uppercase">
               <tr>
@@ -199,6 +200,7 @@ export default function AdminDestinations() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

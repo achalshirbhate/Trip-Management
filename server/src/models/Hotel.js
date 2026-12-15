@@ -31,6 +31,34 @@ const hotelSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    address: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    location: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    availableRooms: {
+      type: Number,
+      min: [0, 'Available rooms cannot be negative'],
+      default: 10,
+    },
+    contactDetails: {
+      phone: { type: String, trim: true, default: '' },
+      email: { type: String, trim: true, default: '' },
+    },
+    isAvailable: {
+      type: Boolean,
+      default: true,
+    },
     isActive: {
       type: Boolean,
       default: true,

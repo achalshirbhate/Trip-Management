@@ -9,7 +9,7 @@ const app = express();
 
 // ── Middleware ──────────────────────────────────────────────────────────────
 app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5175',
   credentials: true,
 }));
 app.use(express.json());
@@ -42,13 +42,12 @@ const bookingRoutes = require('./src/routes/bookingRoutes');
 const paymentRoutes = require('./src/routes/paymentRoutes');
 const userRoutes = require('./src/routes/userRoutes');
 const notificationRoutes = require('./src/routes/notificationRoutes');
+const adminRoutes = require('./src/routes/adminRoutes');
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
-
-// Phase 7+ routes (implemented in later phases):
-// const adminRoutes          = require('./src/routes/adminRoutes');
+app.use('/api/admin', adminRoutes);
 
 // ── 404 handler ─────────────────────────────────────────────────────────────
 app.use((req, res) => {
@@ -59,7 +58,7 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 // ── Start server ────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 if (require.main === module) {
   connectDB().then(() => {

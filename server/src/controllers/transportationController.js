@@ -7,14 +7,14 @@ const {
   parseOptionalNumber,
 } = require('../utils/validators');
 
-const VALID_TYPES = ['flight', 'train', 'bus'];
+const VALID_TYPES = ['flight', 'train', 'bus', 'cab', 'rental_car'];
 
 /**
  * Builds Mongo filter and pagination/sort options for transportation listing/search.
  * Requirements: 5.1–5.6
  */
 function buildTransportationQuery(query) {
-  const { type, origin, destination, departureDate, minPrice, maxPrice, sortBy, sortOrder } = query;
+  const { type, origin, destination, departureDate, minPrice, maxPrice, sortBy, sortOrder, q } = query;
 
   const pagination = parsePagination(query, 20, 100);
   if (pagination.error) {
@@ -48,6 +48,16 @@ function buildTransportationQuery(query) {
     filter.destination = { $regex: escapeRegex(destination.trim()), $options: 'i' };
   }
 
+  if (isNonEmptyString(q)) {
+    const pattern = escapeRegex(q.trim());
+    filter.$or = [
+      { carrierName: { $regex: pattern, $options: 'i' } },
+      { origin: { $regex: pattern, $options: 'i' } },
+      { destination: { $regex: pattern, $options: 'i' } },
+      { vehicleClass: { $regex: pattern, $options: 'i' } },
+    ];
+  }
+
   if (departureDate !== undefined && departureDate !== '') {
     const parsed = new Date(departureDate);
     if (Number.isNaN(parsed.getTime())) {
@@ -78,7 +88,22 @@ function buildTransportationQuery(query) {
  * Validates transportation create/update payload.
  */
 function validateTransportationPayload(body, { isUpdate = false } = {}) {
-  const { type, carrierName, origin, destination, departureTime, arrivalTime, pricePerPerson, destinationId, isActive } = body;
+  const {
+    type,
+    carrierName,
+    origin,
+    destination,
+    departureTime,
+    arrivalTime,
+    pricePerPerson,
+    destinationId,
+    duration,
+    availableSeats,
+    vehicleClass,
+    image,
+    isAvailable,
+    isActive,
+  } = body;
   const errors = [];
   const fields = [];
   const data = {};
@@ -180,6 +205,37 @@ function validateTransportationPayload(body, { isUpdate = false } = {}) {
       fields.push('destinationId');
     } else {
       data.destinationId = destinationId;
+    }
+  }
+
+  if (duration !== undefined) {
+    data.duration = typeof duration === 'string' ? duration.trim() : '';
+  }
+
+  if (availableSeats !== undefined && availableSeats !== '') {
+    const seatsNum = Number(availableSeats);
+    if (!Number.isInteger(seatsNum) || seatsNum < 0) {
+      errors.push('availableSeats must be a non-negative integer');
+      fields.push('availableSeats');
+    } else {
+      data.availableSeats = seatsNum;
+    }
+  }
+
+  if (vehicleClass !== undefined) {
+    data.vehicleClass = typeof vehicleClass === 'string' ? vehicleClass.trim() : '';
+  }
+
+  if (image !== undefined) {
+    data.image = typeof image === 'string' ? image.trim() : '';
+  }
+
+  if (isAvailable !== undefined) {
+    if (typeof isAvailable !== 'boolean') {
+      errors.push('isAvailable must be a boolean');
+      fields.push('isAvailable');
+    } else {
+      data.isAvailable = isAvailable;
     }
   }
 

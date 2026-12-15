@@ -6,9 +6,11 @@ process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
 const mongoose = require('mongoose');
+const fc = require('fast-check');
 const app = require('../server');
 const Destination = require('../src/models/Destination');
 const Hotel = require('../src/models/Hotel');
+const Transportation = require('../src/models/Transportation');
 const User = require('../src/models/User');
 
 jest.setTimeout(60000);
@@ -214,5 +216,97 @@ describe('DELETE /api/destinations/:id', () => {
       .delete(`/api/destinations/${testDestId}`)
       .set('Authorization', `Bearer ${userToken}`);
     expect(res.status).toBe(403);
+  });
+});
+
+// ── Property-Based Destination Tests (Properties 11, 12, 35, 36) ──────────────
+describe('Property-based destination tests', () => {
+  // Feature: travel-planning-booking, Property 11: Destination search returns only matching results
+  // Feature: travel-planning-booking, Property 12: Destination display includes all required fields
+  test('Properties 11 & 12: Search/filter returns only matching destinations with required fields', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 500, max: 1500 }),
+        fc.integer({ min: 1500, max: 4000 }),
+        async (minCost, maxCost) => {
+          const res = await request(app)
+            .get(`/api/destinations?q=Test&minCost=${minCost}&maxCost=${maxCost}&limit=50`);
+          expect(res.status).toBe(200);
+          res.body.data.forEach((d) => {
+            const matchesQ =
+              d.name.toLowerCase().includes('test') ||
+              d.description.toLowerCase().includes('test');
+            expect(matchesQ).toBe(true);
+            expect(d.estimatedCost).toBeGreaterThanOrEqual(minCost);
+            expect(d.estimatedCost).toBeLessThanOrEqual(maxCost);
+            expect(d.name).toBeTruthy();
+            expect(d.description).toBeTruthy();
+            expect(Array.isArray(d.images)).toBe(true);
+            expect(Array.isArray(d.attractions)).toBe(true);
+            expect(Array.isArray(d.activities)).toBe(true);
+          });
+        }
+      ),
+      { numRuns: 15 }
+    );
+  });
+
+  // Feature: travel-planning-booking, Property 35: Admin CRUD round-trip for content entities
+  // Feature: travel-planning-booking, Property 36: Cascade delete on destination removal
+  test('Properties 35 & 36: Admin destination CRUD round-trips and delete cascades to linked hotels & transport', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 300, max: 5000 }),
+        async (cost) => {
+          const name = `TestPBT_${Date.now()}_${cost}`;
+          const createRes = await request(app)
+            .post('/api/destinations')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({
+              name,
+              description: 'PBT destination',
+              country: 'Testland',
+              estimatedCost: cost,
+              activities: ['hiking'],
+              attractions: ['Peak'],
+            });
+          expect(createRes.status).toBe(201);
+          const dId = createRes.body.data._id;
+
+          const h = await Hotel.create({
+            name: `TestPBT_H_${Date.now()}`,
+            destinationId: dId,
+            pricePerNight: 120,
+          });
+          const t = await Transportation.create({
+            type: 'bus',
+            carrierName: `TestPBT_T_${Date.now()}`,
+            origin: 'Origin',
+            destination: name,
+            departureTime: new Date(Date.now() + 86400000),
+            arrivalTime: new Date(Date.now() + 90000000),
+            pricePerPerson: 40,
+            destinationId: dId,
+          });
+
+          const updRes = await request(app)
+            .put(`/api/destinations/${dId}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ estimatedCost: cost + 100 });
+          expect(updRes.status).toBe(200);
+          expect(updRes.body.data.estimatedCost).toBe(cost + 100);
+
+          const delRes = await request(app)
+            .delete(`/api/destinations/${dId}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+          expect(delRes.status).toBe(200);
+
+          expect(await Destination.findById(dId)).toBeNull();
+          expect(await Hotel.findById(h._id)).toBeNull();
+          expect(await Transportation.findById(t._id)).toBeNull();
+        }
+      ),
+      { numRuns: 5 }
+    );
   });
 });

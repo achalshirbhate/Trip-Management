@@ -1,12 +1,19 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Search, Plane, Train, Bus, Clock, Users, ArrowRight, Loader2, X, Briefcase } from 'lucide-react'
+import { Search, Plane, Train, Bus, Car, KeyRound, Clock, Users, ArrowRight, Loader2, X, Briefcase, ChevronLeft, ChevronRight, Armchair } from 'lucide-react'
 import { transportationAPI, bookingsAPI, tripsAPI } from '../../api/index'
 import { useAuth } from '../../context/AuthContext'
 import { toast } from 'react-toastify'
 
-const TYPE_ICON = { flight: Plane, train: Train, bus: Bus }
-const TYPE_COLOR = { flight: 'bg-sky-100 text-sky-700', train: 'bg-green-100 text-green-700', bus: 'bg-orange-100 text-orange-700' }
+const TYPE_ICON = { flight: Plane, train: Train, bus: Bus, cab: Car, rental_car: KeyRound }
+const TYPE_LABEL = { flight: 'Flight', train: 'Train', bus: 'Bus', cab: 'Cab', rental_car: 'Rental Car' }
+const TYPE_COLOR = {
+  flight: 'bg-sky-100 text-sky-700',
+  train: 'bg-green-100 text-green-700',
+  bus: 'bg-orange-100 text-orange-700',
+  cab: 'bg-amber-100 text-amber-700',
+  rental_car: 'bg-purple-100 text-purple-700',
+}
 
 function duration(dep, arr) {
   const diff = Math.max(0, Math.round((new Date(arr) - new Date(dep)) / 60000))
@@ -32,7 +39,9 @@ export default function TransportationPage() {
   const [sortOrder, setSortOrder] = useState('asc')
 
   const [results, setResults] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [pagination, setPagination] = useState({})
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [travelers, setTravelers] = useState(1)
 
@@ -48,11 +57,11 @@ export default function TransportationPage() {
   const [bookingLoading, setBookingLoading] = useState(false)
   const [bookingError, setBookingError] = useState(null)
 
-  const runSearch = useCallback(async (overrideParams = null) => {
+  const runSearch = useCallback(async (overrideParams = null, targetPage = 1) => {
     setLoading(true)
     setError(null)
     try {
-      const params = overrideParams || {}
+      const params = overrideParams ? { ...overrideParams } : {}
       if (!overrideParams) {
         if (origin) params.origin = origin
         if (dest) params.destination = dest
@@ -63,10 +72,14 @@ export default function TransportationPage() {
         if (sortBy) params.sortBy = sortBy
         if (sortOrder) params.sortOrder = sortOrder
       }
+      params.page = params.page || targetPage
+      params.limit = params.limit || 12
 
       const res = await transportationAPI.search(params)
       const data = Array.isArray(res.data) ? res.data : (res.data.data ?? [])
       setResults(data)
+      setPagination(res.data?.pagination || {})
+      setPage(res.data?.pagination?.page || params.page || 1)
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Failed to load transportation options. Please try again.')
       setResults([])
@@ -76,9 +89,9 @@ export default function TransportationPage() {
   }, [origin, dest, date, typeFilter, minPrice, maxPrice, sortBy, sortOrder])
 
   useEffect(() => {
-    if (initialDest) {
-      runSearch({ destination: initialDest, sortBy: 'departureTime', sortOrder: 'asc' })
-    }
+    const initialParams = { sortBy: 'departureTime', sortOrder: 'asc', page: 1, limit: 12 }
+    if (initialDest) initialParams.destination = initialDest
+    runSearch(initialParams, 1)
   }, [initialDest]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -97,7 +110,29 @@ export default function TransportationPage() {
 
   function handleSearch(e) {
     e.preventDefault()
-    runSearch()
+    setPage(1)
+    runSearch(null, 1)
+  }
+
+  function handlePageChange(nextPage) {
+    setPage(nextPage)
+    runSearch(null, nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleResetFilters() {
+    setOrigin('')
+    setDest(initialDest)
+    setDate('')
+    setTypeFilter('all')
+    setMinPrice('')
+    setMaxPrice('')
+    setSortBy('departureTime')
+    setSortOrder('asc')
+    setPage(1)
+    const params = { sortBy: 'departureTime', sortOrder: 'asc', page: 1, limit: 12 }
+    if (initialDest) params.destination = initialDest
+    runSearch(params, 1)
   }
 
   function openBookingModal(transport) {
@@ -163,7 +198,7 @@ export default function TransportationPage() {
       <div className="bg-gradient-to-r from-sky-700 to-sky-900 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 text-center">
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">Transportation Booking</h1>
-          <p className="text-sky-200 text-lg">Find flights, trains, and buses for your journey.</p>
+          <p className="text-sky-200 text-lg">Find flights, trains, buses, cabs, and rental cars for your journey.</p>
         </div>
       </div>
 
@@ -200,12 +235,19 @@ export default function TransportationPage() {
                   className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 />
               </div>
-              <div className="flex items-end">
+              <div className="flex items-end gap-2">
                 <button
                   type="submit"
-                  className="w-full bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" /> Search
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-semibold px-4 py-3 rounded-xl transition-colors text-sm"
+                >
+                  Reset
                 </button>
               </div>
             </div>
@@ -219,10 +261,12 @@ export default function TransportationPage() {
                   onChange={e => setTypeFilter(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
                 >
-                  <option value="all">All</option>
+                  <option value="all">All Types</option>
                   <option value="flight">Flight</option>
                   <option value="train">Train</option>
                   <option value="bus">Bus</option>
+                  <option value="cab">Cab</option>
+                  <option value="rental_car">Rental Car</option>
                 </select>
               </div>
               <div>
@@ -304,60 +348,112 @@ export default function TransportationPage() {
         )}
 
         {!loading && !error && results !== null && results.length > 0 && (
-          <div className="space-y-4">
-            {results.map(t => {
-              const Icon = TYPE_ICON[t.type] || Plane
-              return (
-                <div key={t._id} className="bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow p-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className={`p-3 rounded-xl ${TYPE_COLOR[t.type] || 'bg-sky-100 text-sky-700'}`}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${TYPE_COLOR[t.type] || 'bg-sky-100 text-sky-700'}`}>{t.type}</span>
-                          <span className="font-bold text-slate-800">{t.carrierName}</span>
+          <>
+            <p className="text-slate-500 text-sm mb-4">
+              {pagination.total ?? results.length} transportation option{(pagination.total ?? results.length) !== 1 ? 's' : ''} available
+            </p>
+            <div className="space-y-4">
+              {results.map(t => {
+                const Icon = TYPE_ICON[t.type] || Plane
+                const isAvailable = t.isAvailable !== false && (t.availableSeats === undefined || t.availableSeats > 0)
+                const typeLabel = TYPE_LABEL[t.type] || t.type
+                return (
+                  <div key={t._id} className="bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow p-5">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                        {t.image ? (
+                          <img
+                            src={t.image}
+                            alt={t.carrierName}
+                            className="w-full sm:w-36 h-24 object-cover rounded-xl shrink-0"
+                          />
+                        ) : (
+                          <div className={`p-3 rounded-xl self-start sm:self-center ${TYPE_COLOR[t.type] || 'bg-sky-100 text-sky-700'}`}>
+                            <Icon className="w-6 h-6" />
+                          </div>
+                        )}
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
+                            <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full uppercase inline-flex items-center gap-1 ${TYPE_COLOR[t.type] || 'bg-sky-100 text-sky-700'}`}>
+                              <Icon className="w-3 h-3" />
+                              {typeLabel}
+                            </span>
+                            <span className="font-bold text-slate-800">{t.carrierName}</span>
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isAvailable ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                              {isAvailable ? 'Available' : 'Sold Out'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-sm text-slate-600">
+                            <span className="font-semibold">{t.origin}</span>
+                            <ArrowRight className="w-4 h-4 text-sky-400" />
+                            <span className="font-semibold">{t.destination}</span>
+                          </div>
+                          {t.vehicleClass && (
+                            <p className="text-xs text-slate-500 mt-1">{t.vehicleClass}</p>
+                          )}
+                          <div className="flex items-center gap-4 text-xs text-slate-500 mt-1.5 flex-wrap">
+                            <span>{new Date(t.departureTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                            <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-sky-500" />{t.duration || duration(t.departureTime, t.arrivalTime)}</span>
+                            <span>{new Date(t.arrivalTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                            {t.availableSeats !== undefined && (
+                              <span className="flex items-center gap-1 text-sky-700 font-medium">
+                                <Armchair className="w-3.5 h-3.5" />{t.availableSeats} seats left
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-3 text-sm text-slate-600">
-                          <span className="font-semibold">{t.origin}</span>
-                          <ArrowRight className="w-4 h-4 text-sky-400" />
-                          <span className="font-semibold">{t.destination}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-col sm:items-end shrink-0">
+                        <div className="text-right">
+                          <div className="text-2xl font-bold text-sky-600">${t.pricePerPerson}</div>
+                          <div className="text-xs text-slate-500">per person</div>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-slate-500 mt-1 flex-wrap">
-                          <span>{new Date(t.departureTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{duration(t.departureTime, t.arrivalTime)}</span>
-                          <span>{new Date(t.arrivalTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-slate-500 flex items-center gap-1"><Users className="w-3 h-3" />Travelers</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={travelers}
+                            onChange={e => setTravelers(Math.max(1, Number(e.target.value) || 1))}
+                            className="w-14 border border-slate-200 rounded-lg px-2 py-1 text-sm outline-none focus:border-sky-400 text-center"
+                          />
                         </div>
+                        <button
+                          onClick={() => openBookingModal(t)}
+                          disabled={!isAvailable}
+                          className="bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap"
+                        >
+                          {isAvailable ? 'Book Now' : 'Sold Out'}
+                        </button>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-sky-600">${t.pricePerPerson}</div>
-                        <div className="text-xs text-slate-500">per person</div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label className="text-xs text-slate-500 flex items-center gap-1"><Users className="w-3 h-3" />Travelers</label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={travelers}
-                          onChange={e => setTravelers(Math.max(1, Number(e.target.value) || 1))}
-                          className="w-14 border border-slate-200 rounded-lg px-2 py-1 text-sm outline-none focus:border-sky-400 text-center"
-                        />
-                      </div>
-                      <button
-                        onClick={() => openBookingModal(t)}
-                        className="bg-sky-500 hover:bg-sky-600 text-white font-semibold px-5 py-2 rounded-xl transition-colors whitespace-nowrap"
-                      >
-                        Book Now
-                      </button>
                     </div>
                   </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+
+            {pagination.pages > 1 && (
+              <div className="flex items-center justify-center gap-3 mt-10">
+                <button
+                  onClick={() => handlePageChange(Math.max(1, page - 1))}
+                  disabled={page <= 1}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-sky-50 disabled:opacity-40 flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-4 h-4" /> Previous
+                </button>
+                <span className="text-sm text-slate-600 font-medium">
+                  Page {pagination.page || page} of {pagination.pages}
+                </span>
+                <button
+                  onClick={() => handlePageChange(Math.min(pagination.pages, page + 1))}
+                  disabled={page >= pagination.pages}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-sky-50 disabled:opacity-40 flex items-center gap-1"
+                >
+                  Next <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 

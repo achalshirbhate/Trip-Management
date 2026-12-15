@@ -97,10 +97,10 @@ export default function DestinationDetail() {
             <ArrowLeft className="w-4 h-4" /> Back
           </button>
         </div>
-        <div className="absolute bottom-6 left-6 right-6 text-white">
+        <div className="absolute bottom-6 left-4 right-4 sm:left-6 sm:right-6 text-white">
           <div className="flex items-center gap-2 text-sky-300 text-sm mb-2"><MapPin className="w-4 h-4" />{dest.country}</div>
-          <h1 className="text-4xl sm:text-5xl font-bold mb-3">{dest.name}</h1>
-          <div className="flex items-center gap-4">
+          <h1 className="text-3xl sm:text-5xl font-bold mb-3">{dest.name}</h1>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             <span className="bg-sky-500/80 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
               <DollarSign className="w-4 h-4" /> Est. ${dest.estimatedCost?.toLocaleString()}
             </span>

@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Plus, Edit3, Trash2, X, Save, Plane, Train, Bus, Loader2, AlertCircle } from 'lucide-react'
+import { Plus, Edit3, Trash2, X, Save, Plane, Train, Bus, Car, KeyRound, Loader2, AlertCircle } from 'lucide-react'
 import { transportationAPI } from '../../api/index'
 import { toast } from 'react-toastify'
 
-const TYPE_ICON = { flight: Plane, train: Train, bus: Bus }
+const TYPE_ICON = { flight: Plane, train: Train, bus: Bus, cab: Car, rental_car: KeyRound }
 const TYPE_COLOR = {
   flight: 'bg-sky-100 text-sky-700',
   train: 'bg-green-100 text-green-700',
   bus: 'bg-orange-100 text-orange-700',
+  cab: 'bg-amber-100 text-amber-700',
+  rental_car: 'bg-purple-100 text-purple-700',
 }
 
 const BLANK_FORM = {
@@ -115,7 +117,7 @@ export default function AdminTransportation() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Transportation</h1>
           <p className="text-slate-500 text-sm mt-1">{records.length} records</p>
@@ -143,6 +145,8 @@ export default function AdminTransportation() {
                 <option value="flight">Flight</option>
                 <option value="train">Train</option>
                 <option value="bus">Bus</option>
+                <option value="cab">Cab</option>
+                <option value="rental_car">Rental Car</option>
               </select>
             </div>
             <div>
@@ -233,6 +237,7 @@ export default function AdminTransportation() {
       {/* Table */}
       {!loading && !error && (
         <div className="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-sky-50 text-slate-500 text-xs uppercase">
               <tr>
@@ -284,6 +289,7 @@ export default function AdminTransportation() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

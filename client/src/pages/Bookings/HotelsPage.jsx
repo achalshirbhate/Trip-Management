@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Search, MapPin, Star, Loader2, X, Calendar, Users, Briefcase } from 'lucide-react'
+import { Search, MapPin, Star, Loader2, X, Calendar, Users, Briefcase, Phone, Mail, BedDouble, ChevronLeft, ChevronRight } from 'lucide-react'
 import { hotelsAPI, bookingsAPI, tripsAPI } from '../../api/index'
 import { useAuth } from '../../context/AuthContext'
 import { toast } from 'react-toastify'
@@ -36,7 +36,9 @@ export default function HotelsPage() {
   const [checkOut, setCheckOut] = useState('')
   const [guests, setGuests] = useState(1)
   const [minStars, setMinStars] = useState('')
-  const [maxPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [sortBy, setSortBy] = useState('')
+  const [page, setPage] = useState(1)
 
   const [hotels, setHotels] = useState([])
   const [loading, setLoading] = useState(true)
@@ -64,6 +66,7 @@ export default function HotelsPage() {
       const res = await hotelsAPI.search(params)
       setHotels(res.data.data || [])
       setPagination(res.data.pagination || {})
+      setPage(res.data.pagination?.page || params?.page || 1)
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load hotels. Please try again.')
       setHotels([])
@@ -72,9 +75,31 @@ export default function HotelsPage() {
     }
   }, [])
 
+  function buildQueryParams(targetPage = 1) {
+    const params = { page: targetPage, limit: 12 }
+    if (destQ) params.q = destQ
+    if (initialDestId && !destQ) params.destinationId = initialDestId
+    if (checkIn) params.checkIn = checkIn
+    if (checkOut) params.checkOut = checkOut
+    if (guests) params.guests = guests
+    if (minStars) params.minStars = minStars
+    if (maxPrice) params.maxPrice = maxPrice
+    if (sortBy === 'price_asc') {
+      params.sortBy = 'price'
+      params.sortOrder = 'asc'
+    } else if (sortBy === 'price_desc') {
+      params.sortBy = 'price'
+      params.sortOrder = 'desc'
+    } else if (sortBy === 'rating') {
+      params.sortBy = 'rating'
+      params.sortOrder = 'desc'
+    }
+    return params
+  }
+
   // Initial load
   useEffect(() => {
-    const initialParams = {}
+    const initialParams = { page: 1, limit: 12 }
     if (initialDestId) initialParams.destinationId = initialDestId
     fetchHotels(initialParams)
   }, [fetchHotels, initialDestId])
@@ -100,14 +125,27 @@ export default function HotelsPage() {
       toast.error('Check-out date must be after check-in date')
       return
     }
-    const params = {}
-    if (destQ) params.q = destQ
-    if (initialDestId && !destQ) params.destinationId = initialDestId
-    if (checkIn) params.checkIn = checkIn
-    if (checkOut) params.checkOut = checkOut
-    if (guests) params.guests = guests
-    if (minStars) params.minStars = minStars
-    if (maxPrice) params.maxPrice = maxPrice
+    setPage(1)
+    fetchHotels(buildQueryParams(1))
+  }
+
+  function handlePageChange(nextPage) {
+    setPage(nextPage)
+    fetchHotels(buildQueryParams(nextPage))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleClearFilters() {
+    setDestQ('')
+    setCheckIn('')
+    setCheckOut('')
+    setGuests(1)
+    setMinStars('')
+    setMaxPrice('')
+    setSortBy('')
+    setPage(1)
+    const params = { page: 1, limit: 12 }
+    if (initialDestId) params.destinationId = initialDestId
     fetchHotels(params)
   }
 
@@ -205,67 +243,105 @@ export default function HotelsPage() {
       <div className="max-w-7xl mx-auto px-4 py-10">
         {/* Search form */}
         <div className="bg-sky-50 rounded-2xl border border-sky-200 p-6 mb-10">
-          <form onSubmit={handleSearch} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4">
-            <div className="lg:col-span-2">
-              <label className="text-sm font-medium text-slate-700 block mb-1">Hotel / Destination</label>
-              <input
-                value={destQ}
-                onChange={e => setDestQ(e.target.value)}
-                placeholder="Name or destination..."
-                className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
-              />
+          <form onSubmit={handleSearch} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+              <div className="lg:col-span-2">
+                <label className="text-sm font-medium text-slate-700 block mb-1">Hotel / Destination / City</label>
+                <input
+                  value={destQ}
+                  onChange={e => setDestQ(e.target.value)}
+                  placeholder="Pune, Goa, Taj, Palace..."
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Check-in</label>
+                <input
+                  type="date"
+                  min={getDateOffsetISO(0)}
+                  value={checkIn}
+                  onChange={e => setCheckIn(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Check-out</label>
+                <input
+                  type="date"
+                  min={checkIn || getDateOffsetISO(1)}
+                  value={checkOut}
+                  onChange={e => setCheckOut(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Guests</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={guests}
+                  onChange={e => setGuests(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Min Stars</label>
+                <select
+                  value={minStars}
+                  onChange={e => setMinStars(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                >
+                  <option value="">Any</option>
+                  {[3, 4, 5].map(s => (
+                    <option key={s} value={s}>{s}★+</option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1">Check-in</label>
-              <input
-                type="date"
-                min={getDateOffsetISO(0)}
-                value={checkIn}
-                onChange={e => setCheckIn(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1">Check-out</label>
-              <input
-                type="date"
-                min={checkIn || getDateOffsetISO(1)}
-                value={checkOut}
-                onChange={e => setCheckOut(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1">Guests</label>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={guests}
-                onChange={e => setGuests(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-slate-700 block mb-1">Min Stars</label>
-              <select
-                value={minStars}
-                onChange={e => setMinStars(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
-              >
-                <option value="">Any</option>
-                {[1, 2, 3, 4, 5].map(s => (
-                  <option key={s} value={s}>{s}★+</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-end">
-              <button
-                type="submit"
-                className="w-full bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
-              >
-                <Search className="w-4 h-4" /> Search
-              </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Max Price / Night ($)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={maxPrice}
+                  onChange={e => setMaxPrice(e.target.value)}
+                  placeholder="Any budget"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 block mb-1">Sort By</label>
+                <select
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-3 outline-none focus:border-sky-400 text-sm bg-white"
+                >
+                  <option value="">Featured</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="rating">Top Star Rating</option>
+                </select>
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  className="w-full bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 rounded-xl transition-colors flex items-center justify-center gap-2"
+                >
+                  <Search className="w-4 h-4" /> Search Hotels
+                </button>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="w-full bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 font-semibold py-3 rounded-xl transition-colors"
+                >
+                  Reset Filters
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -309,28 +385,69 @@ export default function HotelsPage() {
                   const destName = typeof hotel.destinationId === 'object'
                     ? hotel.destinationId?.name
                     : ''
+                  const isAvailable = hotel.isAvailable !== false && (hotel.availableRooms === undefined || hotel.availableRooms > 0)
+                  const facilities = hotel.facilities || []
                   return (
-                    <div key={hotel._id} className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden group">
+                    <div key={hotel._id} className="bg-white border border-slate-100 rounded-2xl shadow-md hover:shadow-xl transition-shadow overflow-hidden group flex flex-col">
                       <div className="relative h-52 overflow-hidden">
                         <img
-                          src={hotel.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60'}
+                          src={hotel.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'}
                           alt={hotel.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
-                        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full flex items-center gap-1">
-                          <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+                        <div className="absolute top-3 left-3">
+                          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${isAvailable ? 'bg-emerald-500/90 text-white' : 'bg-red-500/90 text-white'}`}>
+                            {isAvailable ? 'Available' : 'Sold Out'}
+                          </span>
+                        </div>
+                        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full flex items-center gap-1">
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                           <span className="text-xs font-bold text-slate-700">{hotel.starRating}.0</span>
                         </div>
                       </div>
-                      <div className="p-5">
-                        {destName && <div className="flex items-center gap-1 text-sky-500 text-xs mb-1"><MapPin className="w-3 h-3" />{destName}</div>}
-                        <h3 className="font-bold text-slate-800 text-lg mb-3">{hotel.name}</h3>
-                        <div className="flex flex-wrap gap-1 mb-4">
-                          {hotel.facilities?.map(f => (
-                            <span key={f} className="text-xs bg-sky-50 text-sky-700 px-2 py-1 rounded-full">{f}</span>
+                      <div className="p-5 flex-1 flex flex-col">
+                        {(hotel.location || destName) && (
+                          <div className="flex items-center gap-1 text-sky-600 text-xs font-medium mb-1">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{hotel.location || destName}{hotel.location && destName ? ` • ${destName}` : ''}</span>
+                          </div>
+                        )}
+                        <h3 className="font-bold text-slate-800 text-lg mb-1.5">{hotel.name}</h3>
+                        {hotel.description && (
+                          <p className="text-xs text-slate-500 line-clamp-2 mb-3">{hotel.description}</p>
+                        )}
+                        {hotel.address && (
+                          <p className="text-xs text-slate-400 mb-3 line-clamp-1">{hotel.address}</p>
+                        )}
+                        <div className="flex flex-wrap gap-1 mb-3">
+                          {facilities.slice(0, 5).map(f => (
+                            <span key={f} className="text-xs bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full">{f}</span>
                           ))}
+                          {facilities.length > 5 && (
+                            <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">+{facilities.length - 5}</span>
+                          )}
                         </div>
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mb-4">
+                          {hotel.availableRooms !== undefined && (
+                            <span className="flex items-center gap-1">
+                              <BedDouble className="w-3.5 h-3.5 text-sky-500" />
+                              {hotel.availableRooms} rooms left
+                            </span>
+                          )}
+                          {hotel.contactDetails?.phone && (
+                            <span className="flex items-center gap-1 truncate">
+                              <Phone className="w-3 h-3 text-sky-500" />
+                              {hotel.contactDetails.phone}
+                            </span>
+                          )}
+                          {hotel.contactDetails?.email && (
+                            <span className="flex items-center gap-1 truncate max-w-full">
+                              <Mail className="w-3 h-3 text-sky-500 shrink-0" />
+                              <span className="truncate">{hotel.contactDetails.email}</span>
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-auto flex items-center justify-between pt-3 border-t border-slate-100">
                           <div>
                             <div className="text-2xl font-bold text-sky-600">
                               ${hotel.pricePerNight}
@@ -344,15 +461,38 @@ export default function HotelsPage() {
                           </div>
                           <button
                             onClick={() => openBookingModal(hotel)}
-                            className="bg-sky-500 hover:bg-sky-600 text-white font-semibold px-5 py-2 rounded-xl transition-colors"
+                            disabled={!isAvailable}
+                            className="bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 text-white font-semibold px-5 py-2 rounded-xl transition-colors"
                           >
-                            Book
+                            {isAvailable ? 'Book' : 'Unavailable'}
                           </button>
                         </div>
                       </div>
                     </div>
                   )
                 })}
+              </div>
+            )}
+
+            {pagination.pages > 1 && (
+              <div className="flex items-center justify-center gap-3 mt-10">
+                <button
+                  onClick={() => handlePageChange(Math.max(1, page - 1))}
+                  disabled={page <= 1}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-sky-50 disabled:opacity-40 flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-4 h-4" /> Previous
+                </button>
+                <span className="text-sm text-slate-600 font-medium">
+                  Page {pagination.page || page} of {pagination.pages}
+                </span>
+                <button
+                  onClick={() => handlePageChange(Math.min(pagination.pages, page + 1))}
+                  disabled={page >= pagination.pages}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-sky-50 disabled:opacity-40 flex items-center gap-1"
+                >
+                  Next <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             )}
           </>

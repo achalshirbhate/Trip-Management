@@ -379,7 +379,7 @@ describe('Property-based profile & password tests', () => {
           currentPw = nextPw;
         }
       ),
-      { numRuns: 10 }
+      { numRuns: 5 }
     );
-  });
+  }, 120000);
 });

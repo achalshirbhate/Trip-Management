@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "seed:india": "node src/utils/seedIndianTravelData.js",
     "test": "jest --runInBand --forceExit",
     "test:watch": "jest --watch --runInBand --forceExit"
   },
